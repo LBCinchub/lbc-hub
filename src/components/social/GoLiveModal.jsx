@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Radio, X, Video, VideoOff, Mic, MicOff, Users, Send, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ export default function GoLiveModal({ open, onClose, onStartLive, user }) {
     try {
       const conversationContext = chatMessages.slice(-5).map(m => `${m.user}: ${m.text}`).join('\n');
       
-      const response = await base44.integrations.Core.InvokeLLM({
+      const response = await invokeLbcAi({
         prompt: `You are Lumina AI, joining a live stream chat. Respond naturally and conversationally to the viewer's message. Keep responses brief and engaging (1-2 sentences max).
 
 Previous chat:

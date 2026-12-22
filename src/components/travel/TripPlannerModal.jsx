@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Loader2, Save, Calendar, MapPin, ChevronDown, ChevronUp, Check, Copy, Globe, Lock, Users, Plus, Lightbulb } from 'lucide-react';
@@ -32,7 +33,7 @@ export default function TripPlannerModal({ travelData, onClose }) {
     const foodList = travelData.cuisine?.map(c => c.name).join(', ') || '';
     const gemsList = travelData.hidden_gems?.map(g => g.name).join(', ') || '';
 
-    const response = await base44.integrations.Core.InvokeLLM({
+    const response = await invokeLbcAi({
       prompt: `Create a detailed ${numDays}-day trip itinerary for ${travelData.destination_name}.
       
       Available attractions: ${attractionsList}
@@ -83,7 +84,7 @@ export default function TripPlannerModal({ travelData, onClose }) {
     setSuggestionsLoading(true);
     setShowSuggestions(true);
     
-    const response = await base44.integrations.Core.InvokeLLM({
+    const response = await invokeLbcAi({
       prompt: `Suggest 8-10 popular local activities, dining spots, and must-see landmarks for ${travelData.destination_name}. 
       Trip duration: ${numDays} days. 
       Focus on: authentic local experiences, highly-rated restaurants, iconic landmarks, hidden gems, and practical tips.

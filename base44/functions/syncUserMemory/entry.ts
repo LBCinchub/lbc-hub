@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {
@@ -19,7 +20,7 @@ Deno.serve(async (req) => {
     let memory = memories.length > 0 ? memories[0] : null;
 
     // Extract new facts from Lumina response using AI
-    const factsResponse = await base44.integrations.Core.InvokeLLM({
+    const factsResponse = await invokeLbcAi(base44, {
       prompt: `Extract any NEW factual information about the user from this Lumina response. Return as a JSON array of strings with facts learned (e.g. ["User is from Toronto", "Prefers coding in Python"]). Return empty array [] if no new facts.\n\nResponse: "${lumina_response}"`,
       response_json_schema: {
         type: 'object',

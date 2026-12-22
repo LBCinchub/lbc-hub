@@ -10,6 +10,7 @@ function safeParseAIJson(raw) {
 }
 
 import React, { useState } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -112,7 +113,7 @@ export default function Travel() {
     setActiveTab('overview');
 
     // Fire two parallel AI calls: one fast for essentials, one for detailed content
-    const essentialsPromise = base44.integrations.Core.InvokeLLM({
+    const essentialsPromise = invokeLbcAi({
       prompt: `Travel guide essentials for "${query}". Be concise and accurate.`,
       add_context_from_internet: true,
       response_json_schema: {
@@ -133,7 +134,7 @@ export default function Travel() {
       }
     });
 
-    const detailsPromise = base44.integrations.Core.InvokeLLM({
+    const detailsPromise = invokeLbcAi({
       prompt: `Detailed travel content for "${query}": top attractions with tips, local cuisine dishes, cultural etiquette tips, budget money-saving tips, and hidden off-the-beaten-path gems. Be specific and enthusiastic.`,
       add_context_from_internet: true,
       response_json_schema: {

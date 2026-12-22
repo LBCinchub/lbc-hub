@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -32,7 +33,7 @@ export default function SuggestedPosts({ user, allPosts, onViewProfile }) {
 
       const postList = otherPosts.map((p, i) => `[${i}] ${p.author_name}: ${p.content?.slice(0, 100)}`).join('\n');
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await invokeLbcAi({
         prompt: `You are a social feed recommendation engine.
 
 User's interests (posts they liked): ${likedKeywords || 'No likes yet, suggest the most engaging posts.'}

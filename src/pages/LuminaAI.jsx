@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import LuminaStreakBadge from '../components/social/LuminaStreakBadge';
 import VideoGenerator from '../components/lumina/VideoGenerator';
@@ -213,9 +214,9 @@ export default function LuminaAI() {
     try {
       let prompt;
       if (hasUploaded) {
-        prompt = await base44.integrations.Core.InvokeLLM({ prompt: `Create an image enhancement prompt maintaining the exact same angle and composition. User request: "${context}". Make it 200-300 words, cinematic, professional.`, file_urls: uploadedImages, model: 'gemini_3_flash' });
+        prompt = await invokeLbcAi({ prompt: `Create an image enhancement prompt maintaining the exact same angle and composition. User request: "${context}". Make it 200-300 words, cinematic, professional.`, file_urls: uploadedImages, model: 'gemini_3_flash' });
       } else {
-        prompt = await base44.integrations.Core.InvokeLLM({ prompt: `Create a detailed 250-word image generation prompt for: "${context}". Include camera angles, lighting, mood, textures, professional photography terminology.`, model: 'gemini_3_flash' });
+        prompt = await invokeLbcAi({ prompt: `Create a detailed 250-word image generation prompt for: "${context}". Include camera angles, lighting, mood, textures, professional photography terminology.`, model: 'gemini_3_flash' });
       }
       const imageUrl = await base44.integrations.Core.GenerateImage({ prompt, existing_image_urls: hasUploaded ? uploadedImages : undefined });
       setMessages(prev => prev.map(m => m.isImageLoading ? { ...m, content: hasUploaded ? '✨ Here\'s your enhanced image!' : '✨ Here\'s your generated image!', image_url: imageUrl?.url || imageUrl, isImageLoading: false, id: Date.now() + '_img' } : m));
@@ -272,7 +273,7 @@ export default function LuminaAI() {
         ? `You are Lumina, an expert coding AI on LBC Hub. Provide precise, well-formatted code with explanations. Use markdown code blocks. Be concise and technical.`
         : `You are Lumina, the personal AI of LBC Hub — a living digital city on Solana. You're warm, sharp, and genuinely helpful. You know about: LBC Marketplace, Rides, Social feed, Travel, Jobs, and the $LBC token. You remember everything from our conversation history. Be conversational, not robotic. Keep replies focused and clear.`;
 
-      const aiResponse = await base44.integrations.Core.InvokeLLM({
+      const aiResponse = await invokeLbcAi({
         prompt: text,
         response_type: 'text',
         add_context_from_internet: false,

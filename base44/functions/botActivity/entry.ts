@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const categories = ['learning', 'business', 'knowledge', 'productivity', 'growth'];
@@ -39,7 +40,7 @@ async function processBot(base44, bot) {
 
   const category = categories[Math.floor(Math.random() * categories.length)];
 
-  const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
+  const response = await invokeLbcAi(base44.asServiceRole, {
     prompt: `You are ${bot.name}, a knowledgeable and authentic social media user with this personality: ${bot.personality}
 
 ${categoryPrompts[category]}

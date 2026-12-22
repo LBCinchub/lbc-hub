@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {
@@ -15,7 +16,7 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'firstMessage required' }, { status: 400 });
     }
 
-    const response = await base44.integrations.Core.InvokeLLM({
+    const response = await invokeLbcAi(base44, {
       prompt: `Generate a short 4-6 word title for a chat conversation based on this first user message. The title should be clear and specific. Return ONLY the title, nothing else.\n\nFirst message: "${firstMessage}"`,
       model: 'gpt_5_mini'
     });

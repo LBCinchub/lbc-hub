@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -125,7 +126,7 @@ export default function PostCard({ post, user, onDmUser, onViewProfile, onHashta
     if (summary) { setShowSummary(s => !s); return; }
     setSummaryLoading(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await invokeLbcAi({
         prompt: `Summarize this social media post in 1-2 concise sentences (TL;DR). Post: "${post.content}"`,
       });
       setSummary(result || '');
@@ -152,7 +153,7 @@ Provide a brief analysis in JSON format:
   "recommendation": "short user-facing message"
 }`;
 
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await invokeLbcAi({
         prompt,
         response_json_schema: {
           type: "object",

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -42,7 +43,7 @@ export default function ProductSalesAnalytics({ product, onClose }) {
     if (aiAnalysis) return;
     setAiLoading(true);
     try {
-      const result = await base44.integrations.Core.InvokeLLM({
+      const result = await invokeLbcAi({
         prompt: `You are a business analyst. Analyze this product's sales performance:
 
 Product: "${product.name}" (${product.category})

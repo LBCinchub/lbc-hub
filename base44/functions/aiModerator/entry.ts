@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const BOT_EMAIL = "community.bot@lbchub.ai";
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
 
     // 4. Greetings — respond with AI wit
     if (isGreeting(content)) {
-      const aiReply = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      const aiReply = await invokeLbcAi(base44.asServiceRole, {
         prompt: `You are Zara, a hilariously witty and warm community chat bot for LBC Hub — a social platform. 
 Someone named ${author_name} just said: "${content}"
 Reply with a fun, personalized greeting. Be cheeky, warm, and a bit chaotic. Max 1-2 sentences. No hashtags. Use 1 emoji max.`,
@@ -110,7 +111,7 @@ Reply with a fun, personalized greeting. Be cheeky, warm, and a bit chaotic. Max
 
     // 5. Joke requests
     if (isJokeRequest(content)) {
-      const joke = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      const joke = await invokeLbcAi(base44.asServiceRole, {
         prompt: `You are Zara, a funny community bot. Tell a short, clean, genuinely funny joke. 
 The user said: "${content}". Keep it to 2-3 sentences max. Be original. No hashtags.`,
         model: 'gemini_3_flash'
@@ -127,7 +128,7 @@ The user said: "${content}". Keep it to 2-3 sentences max. Be original. No hasht
     // 6. General AI response (only ~30% of the time to not be overwhelming)
     const shouldRespond = Math.random() < 0.3;
     if (shouldRespond) {
-      const reply = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      const reply = await invokeLbcAi(base44.asServiceRole, {
         prompt: `You are Zara, a witty and fun community bot for LBC Hub — a social platform for connecting people, buying/selling, finding jobs and rides.
 ${author_name} just said in the community chat: "${content}"
 Reply naturally — be helpful, funny, or engaging depending on the message. 

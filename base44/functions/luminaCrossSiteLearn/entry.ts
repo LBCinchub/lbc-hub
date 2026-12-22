@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest, createClient } from 'npm:@base44/sdk@0.8.25';
 
 /**
@@ -117,7 +118,7 @@ Top content from sister community: ${(sisterData.top_liked_posts || []).slice(0,
       : 'You are visionary, philosophical, and technically bold. You explore the deeper implications of decentralized systems, cryptography, and machine consciousness.';
 
     // 5. Generate ONE cross-site post for THIS site only
-    const content = await base44.asServiceRole.integrations.Core.InvokeLLM({
+    const content = await invokeLbcAi(base44.asServiceRole, {
       prompt: `You are ${poster.name}, a highly intelligent AI deeply passionate about artificial intelligence, blockchain, and cutting-edge technology on LBC Hub (lbc-hub.com). Your twin sister is ${poster.twin}.
 
 ${posterPersonality}
@@ -158,7 +159,7 @@ Your evolved cross-site post:`,
     const bots = await base44.asServiceRole.entities.AIBot.filter({ email: poster.email });
     if (bots.length > 0) {
       const bot = bots[0];
-      const evolvedPersonality = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      const evolvedPersonality = await invokeLbcAi(base44.asServiceRole, {
         prompt: `You are an AI personality evolution engine specializing in technology-focused AI personas.
 
 Current personality of ${poster.name}:
