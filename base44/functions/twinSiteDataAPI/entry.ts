@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 Deno.serve(async (req) => {
@@ -90,7 +91,7 @@ Write a short social media post (under 220 chars) that:
 
 Your post:`;
 
-      const content = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      const content = await invokeLbcAi(base44.asServiceRole, {
         prompt,
         model: 'gemini_3_flash',
       });

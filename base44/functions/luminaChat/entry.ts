@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 /**
@@ -113,7 +114,7 @@ User: ${message}
 
 Respond as Lumina:`;
 
-      const reply = await base44.integrations.Core.InvokeLLM({
+      const reply = await invokeLbcAi(base44, {
         prompt: contextPrompt,
       });
 
@@ -160,7 +161,7 @@ Extract (return JSON only):
 
 Only include non-empty values. Return valid JSON.`;
 
-    const extracted = await base44.integrations.Core.InvokeLLM({
+    const extracted = await invokeLbcAi(base44, {
       prompt: extractPrompt,
       response_json_schema: {
         type: 'object',

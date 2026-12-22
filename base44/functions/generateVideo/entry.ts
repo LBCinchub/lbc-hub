@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
 
 Deno.serve(async (req) => {
@@ -10,7 +11,7 @@ Deno.serve(async (req) => {
     }
 
     // Generate video script using Claude Sonnet
-    const scriptResponse = await base44.integrations.Core.InvokeLLM({
+    const scriptResponse = await invokeLbcAi(base44, {
       prompt: `You are a Hollywood screenwriter. Create a compelling 1-minute video script based on this concept: "${prompt}". 
       
       Return ONLY a JSON object with:

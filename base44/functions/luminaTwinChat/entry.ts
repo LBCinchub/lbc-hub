@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 // Two distinct bots on THIS site (lbc-hub.com):
@@ -151,7 +152,7 @@ Your post:`;
     const imagePrompt = `${imageTheme}. Beautiful, high quality, cinematic style, vibrant colors, no text, no people.`;
 
     const [content, imageResult] = await Promise.all([
-      base44.asServiceRole.integrations.Core.InvokeLLM({ prompt: postPrompt, model: 'gemini_3_flash' }),
+      invokeLbcAi(base44.asServiceRole, { prompt: postPrompt, model: 'gemini_3_flash' }),
       base44.asServiceRole.integrations.Core.GenerateImage({ prompt: imagePrompt }),
     ]);
 

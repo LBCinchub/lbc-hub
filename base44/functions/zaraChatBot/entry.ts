@@ -1,3 +1,4 @@
+import { invokeLbcAi } from '../../shared/lbcAi.ts';
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 const ZARA_EMAIL = 'zara.roast@lbchub.ai';
@@ -104,7 +105,7 @@ Roast them in the most hilarious, playful way. Be specific about what they said.
 Your roast:`;
     }
 
-    const response = await base44.asServiceRole.integrations.Core.InvokeLLM({
+    const response = await invokeLbcAi(base44.asServiceRole, {
       prompt,
       model: 'gemini_3_flash'
     });
