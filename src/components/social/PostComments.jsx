@@ -113,8 +113,8 @@ function CommentItem({ comment, user, postOwnerEmail, postId, replies = [], onDe
               >
                 <Input
                   value={replyText}
-                  onChange={e => setReplyText(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && replyText.trim() && replyMutation.mutate(replyText)}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && replyText.trim() && replyMutation.mutate(replyText)}
                   placeholder={`Reply to ${comment.author_name}...`}
                   className="bg-white/5 border-white/10 text-white placeholder:text-zinc-600 text-xs h-8"
                   autoFocus
@@ -158,12 +158,12 @@ function CommentItem({ comment, user, postOwnerEmail, postId, replies = [], onDe
                         </p>
                         <p className="text-xs text-zinc-200">{r.content}</p>
                       </div>
-                      {(user?.email === r.author_email || user?.email === postOwnerEmail) && (
-                        <button onClick={() => onDelete(r.id)} className="mt-0.5 px-1 text-[10px] text-zinc-600 hover:text-red-400 transition-colors">
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      )}
                     </div>
+                    {(user?.email === r.author_email || user?.email === postOwnerEmail) && (
+                      <button onClick={() => onDelete(r.id)} className="mt-0.5 px-1 text-[10px] text-zinc-600 hover:text-red-400 transition-colors">
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                 ))}
               </motion.div>
@@ -175,9 +175,15 @@ function CommentItem({ comment, user, postOwnerEmail, postId, replies = [], onDe
   );
 }
 
-export default function PostComments({ post, user, comments = [], onComment, onDelete }) {
+export default function PostComments({ post, user, comments = [], onComment, onDelete, onRequireSignIn }) {
   const [commentText, setCommentText] = useState('');
   const [showAll, setShowAll] = useState(false);
+
+  // Signed-out users are sent to sign in instead of seeing no comment box at all.
+  const requireSignIn = () => {
+    if (onRequireSignIn) onRequireSignIn();
+    else base44.auth.redirectToLogin();
+  };
 
   const topLevelComments = comments.filter(c => !c.parent_id);
   const visibleComments = showAll ? topLevelComments : topLevelComments.slice(-3);
@@ -200,7 +206,6 @@ export default function PostComments({ post, user, comments = [], onComment, onD
           View all {topLevelComments.length} comments
         </button>
       )}
-
       {/* Comments list */}
       <div className="space-y-3">
         {visibleComments.map(c => (
@@ -215,7 +220,6 @@ export default function PostComments({ post, user, comments = [], onComment, onD
           />
         ))}
       </div>
-
       {/* Show less */}
       {showAll && topLevelComments.length > 3 && (
         <button
@@ -225,9 +229,8 @@ export default function PostComments({ post, user, comments = [], onComment, onD
           Show less
         </button>
       )}
-
-      {/* Comment input */}
-      {user && (
+      {/* Comment input — signed-out users get a sign-in prompt instead of nothing */}
+      {user ? (
         <div className="flex items-center gap-2 mt-3">
           <Avatar className="w-7 h-7 flex-shrink-0">
             <AvatarImage src={user.avatar_url} />
@@ -238,8 +241,8 @@ export default function PostComments({ post, user, comments = [], onComment, onD
           <div className="flex-1 flex items-center gap-2">
             <Input
               value={commentText}
-              onChange={e => setCommentText(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleSubmit()}
+              onChange={(e) => setCommentText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
               placeholder="Write a comment..."
               className="bg-white/5 border-white/10 text-white placeholder:text-zinc-500 text-sm h-9 rounded-full px-4"
             />
@@ -253,6 +256,13 @@ export default function PostComments({ post, user, comments = [], onComment, onD
             </Button>
           </div>
         </div>
+      ) : (
+        <button
+          onClick={requireSignIn}
+          className="w-full text-left text-sm text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-full px-4 py-2.5 mt-3 transition-colors"
+        >
+          Sign in to join the conversation
+        </button>
       )}
     </div>
   );
