@@ -93,6 +93,12 @@ export default function Social() {
     refetchInterval: false,
     retry: false,
     staleTime: 5 * 60 * 1000,
+      });
+  const { data: shares = [] } = useQuery({
+      queryKey: ['shares'],
+    queryFn: () => base44.entities.Share.list('-created_date', 100),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   const { data: bots = [] } = useQuery({
@@ -176,6 +182,7 @@ export default function Social() {
     queryClient.invalidateQueries({ queryKey: ['posts'] });
   };
 
+    const handleRequireSignIn = () => base44.auth.redirectToLogin();
   const handleDmUser = (email, name) => {
     if (!user || email === user.email) return;
     window.__openDM?.(email, name);
@@ -350,13 +357,21 @@ export default function Social() {
                    p.content?.toLowerCase().includes(`#${activeTopic.toLowerCase()}`)
                  );
                }
+      // Include reposts alongside posts
+      const feedItems = filteredPosts.map(p => ({ key: p.id, post: p, sharedBy: null, sortDate: p.created_date }));
+      shares.forEach(share => {
+        const original = filteredPosts.find(p => p.id === share.post_id);
+        if (!original) return;
+        feedItems.push({ key: 'share-' + share.id, post: original, sharedBy: { name: share.sharer_name, avatar_url: share.sharer_avatar, email: share.sharer_email }, sortDate: share.created_at });
+      });
+      feedItems.sort((a, b) => new Date(b.sortDate) - new Date(a.sortDate));
                return (
-                 <div className="space-y-4">
+                                  <div className="space-y-4">
                     {postsLoading ? (
                       [...Array(3)].map((_, i) => (
                         <PostCardSkeleton key={i} />
                      ))
-                   ) : filteredPosts.length === 0 ? (
+                   ) : feedItems.length === 0 ? (
                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass rounded-2xl p-8 sm:p-12 text-center">
                        <Search className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-zinc-600 mb-3 sm:mb-4" />
                        <h3 className="text-lg sm:text-xl font-semibold mb-2">{searchQuery ? 'No posts found' : 'No posts yet'}</h3>
@@ -364,10 +379,12 @@ export default function Social() {
                      </motion.div>
                    ) : (
                      <>
-                       {filteredPosts.map(post => (
-                         <div key={post.id}>
+                       {feedItems.map(item => (
+                         <div key={item.key}>
                            <PostCard
-                             post={post}
+                             post={item.post}
+                             sharedBy={item.sharedBy}
+                             onRequireSignIn={handleRequireSignIn}
                              user={user}
                              onDmUser={handleDmUser}
                              onViewProfile={handleViewProfile}
@@ -543,6 +560,7 @@ export default function Social() {
           isOpen={!!selectedPostId}
           post={posts.find(p => p.id === selectedPostId) || selectedPost}
           onClose={() => { setSelectedPostId(null); setSelectedPost(null); }}
+          onRequireSignIn={handleRequireSignIn}
           user={user}
           onDmUser={handleDmUser}
           onViewProfile={handleViewProfile}

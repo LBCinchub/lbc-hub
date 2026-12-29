@@ -1,0 +1,30 @@
+{
+  "name": "Share",
+  "type": "object",
+  "properties": {
+    "post_id": {
+      "type": "string",
+      "description": "ID of the post that was shared"
+    },
+    "sharer_email": {
+      "type": "string",
+      "description": "Email of the user who shared the post"
+    },
+    "sharer_name": {
+      "type": "string",
+      "description": "Display name of the user who shared the post"
+    },
+    "sharer_avatar": {
+      "type": "string",
+      "description": "Avatar URL of the user who shared the post"
+    },
+    "created_at": {
+      "type": "string",
+      "description": "When the post was shared (ISO timestamp)"
+    }
+  },
+  "required": [
+    "post_id",
+    "sharer_email"
+  ]
+}

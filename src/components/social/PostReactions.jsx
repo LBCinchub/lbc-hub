@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { base44 } from '@/api/base44Client';
 
 const REACTION_SETS = {
   business: [
@@ -42,7 +43,7 @@ function detectCategory(content = '') {
   return 'general';
 }
 
-export default function PostReactions({ post, user, onToggle }) {
+export default function PostReactions({ post, user, onToggle, onRequireSignIn }) {
   const [showAll, setShowAll] = useState(false);
 
   const category = detectCategory(post.content);
@@ -64,11 +65,15 @@ export default function PostReactions({ post, user, onToggle }) {
     .map(([emoji, users]) => ({ emoji, count: Array.isArray(users) ? users.length : 0 }))
     .filter(r => r.count > 0)
     .sort((a, b) => b.count - a.count);
-
   const top3 = existingWithCounts.slice(0, 3);
 
   const handleReact = (emoji) => {
-    if (!user) return;
+    if (!user) {
+      // Signed-out users are sent to sign in instead of silently doing nothing.
+      if (onRequireSignIn) onRequireSignIn();
+      else base44.auth.redirectToLogin();
+      return;
+    }
     onToggle(emoji, userCurrentReaction);
   };
 
@@ -83,10 +88,8 @@ export default function PostReactions({ post, user, onToggle }) {
               <button
                 key={emoji}
                 onClick={() => handleReact(emoji)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-all border ${
-                  isSelected
-                    ? 'bg-indigo-600/30 text-indigo-200 border-indigo-500/60 shadow-sm shadow-indigo-500/20'
-                    : 'bg-white/5 text-zinc-400 hover:bg-white/10 border-white/10'
+                className={`flex items-center gap-1 text-xs rounded-full px-2.5 py-1 transition-all active:scale-90 ${
+                  isSelected ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30' : 'bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700/80'
                 }`}
               >
                 <span>{emoji}</span>
@@ -97,15 +100,14 @@ export default function PostReactions({ post, user, onToggle }) {
           {existingWithCounts.length > 3 && (
             <button
               onClick={() => setShowAll(s => !s)}
-              className="text-xs text-zinc-500 hover:text-zinc-300 transition-colors px-1"
+              className="text-xs text-indigo-400 hover:text-indigo-300 px-2 py-1"
             >
-              {showAll ? 'less' : `+${existingWithCounts.length - 3} more`}
+              {showAll ? 'Show less' : `+${existingWithCounts.length - 3} more`}
             </button>
           )}
         </div>
       )}
 
-      {/* All remaining existing reactions expanded */}
       <AnimatePresence>
         {showAll && existingWithCounts.slice(3).length > 0 && (
           <motion.div
@@ -120,10 +122,8 @@ export default function PostReactions({ post, user, onToggle }) {
                 <button
                   key={emoji}
                   onClick={() => handleReact(emoji)}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium transition-all border ${
-                    isSelected
-                      ? 'bg-indigo-600/30 text-indigo-200 border-indigo-500/60'
-                      : 'bg-white/5 text-zinc-400 hover:bg-white/10 border-white/10'
+                  className={`flex items-center gap-1 text-xs rounded-full px-2.5 py-1 transition-all active:scale-90 ${
+                    isSelected ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/30' : 'bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700/80'
                   }`}
                 >
                   <span>{emoji}</span>
@@ -135,20 +135,26 @@ export default function PostReactions({ post, user, onToggle }) {
         )}
       </AnimatePresence>
 
-      {/* Reaction picker bar */}
+      {/* Reaction picker bar — every reaction in the set is shown with its
+          count, including 0, so a post with no reactions yet still shows
+          its reaction row instead of an empty space. Clicking a reaction
+          while signed out prompts sign-in (see handleReact). */}
       <div className="flex items-center gap-0.5 flex-wrap">
         {allReactions.map(({ emoji, label }) => {
           const isSelected = userCurrentReaction === emoji;
+          const count = Array.isArray(reactions[emoji]) ? reactions[emoji].length : 0;
           return (
             <button
               key={emoji}
               onClick={() => handleReact(emoji)}
-              title={label}
-              className={`p-1.5 rounded-lg text-base transition-all active:scale-90 hover:scale-110 ${
+              title={`${label} (${count})`}
+              aria-label={`${label}, ${count} reaction${count === 1 ? '' : 's'}${isSelected ? ', your reaction' : ''}`}
+              aria-pressed={isSelected}
+              className={`flex items-center gap-1 p-1.5 rounded-lg text-base transition-all active:scale-90 hover:scale-110 ${
                 isSelected ? 'bg-indigo-600/20 ring-1 ring-indigo-500/40' : 'hover:bg-white/5'
               }`}
             >
-              {emoji}
+              {emoji} <span className="text-xs text-zinc-400">{count}</span>
             </button>
           );
         })}

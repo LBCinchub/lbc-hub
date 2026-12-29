@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import PostCard from './PostCard';
 
-export default function PostModal({ post, isOpen, onClose, user, onDmUser, onViewProfile, onHashtagClick }) {
+export default function PostModal({ post, isOpen, onClose, user, onDmUser, onViewProfile, onHashtagClick, onRequireSignIn }) {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -37,6 +37,7 @@ export default function PostModal({ post, isOpen, onClose, user, onDmUser, onVie
                 onDmUser={onDmUser}
                 onViewProfile={onViewProfile}
                 onHashtagClick={onHashtagClick}
+                onRequireSignIn={onRequireSignIn}
               />
             </div>
           </motion.div>

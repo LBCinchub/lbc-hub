@@ -175,9 +175,15 @@ function CommentItem({ comment, user, postOwnerEmail, postId, replies = [], onDe
   );
 }
 
-export default function PostComments({ post, user, comments = [], onComment, onDelete }) {
+export default function PostComments({ post, user, comments = [], onComment, onDelete, onRequireSignIn }) {
   const [commentText, setCommentText] = useState('');
   const [showAll, setShowAll] = useState(false);
+
+  // Signed-out users are sent to sign in instead of seeing no comment box at all.
+  const requireSignIn = () => {
+    if (onRequireSignIn) onRequireSignIn();
+    else base44.auth.redirectToLogin();
+  };
 
   const topLevelComments = comments.filter(c => !c.parent_id);
   const visibleComments = showAll ? topLevelComments : topLevelComments.slice(-3);
@@ -226,8 +232,8 @@ export default function PostComments({ post, user, comments = [], onComment, onD
         </button>
       )}
 
-      {/* Comment input */}
-      {user && (
+      {/* Comment input — signed-out users get a sign-in prompt instead of nothing */}
+      {user ? (
         <div className="flex items-center gap-2 mt-3">
           <Avatar className="w-7 h-7 flex-shrink-0">
             <AvatarImage src={user.avatar_url} />
@@ -253,6 +259,13 @@ export default function PostComments({ post, user, comments = [], onComment, onD
             </Button>
           </div>
         </div>
+      ) : (
+        <button
+          onClick={requireSignIn}
+          className="w-full text-left text-sm text-zinc-400 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-full px-4 py-2.5 mt-3 transition-colors"
+        >
+          Sign in to join the conversation
+        </button>
       )}
     </div>
   );
