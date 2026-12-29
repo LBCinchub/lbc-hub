@@ -3,7 +3,7 @@ import { invokeLbcAi } from '@/lib/lbcAi';
 import { base44 } from '@/api/base44Client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, Share2, MoreHorizontal, Radio, Bookmark, Sparkles, Loader2, Plane, MapPin, Calendar, ArrowRight, Copy, Check, X, ChevronLeft, ChevronRight, UserPlus, UserCheck, Trash2, Edit, Mail } from 'lucide-react';
+import { MessageCircle, Share2, Repeat2, MoreHorizontal, Radio, Bookmark, Sparkles, Loader2, Plane, MapPin, Calendar, ArrowRight, Copy, Check, X, ChevronLeft, ChevronRight, UserPlus, UserCheck, Trash2, Edit, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,7 +14,7 @@ import LuminaStreakBadge from './LuminaStreakBadge';
 import PostReactions from './PostReactions';
 import PostComments from './PostComments';
 
-export default function PostCard({ post, user, onDmUser, onViewProfile, onHashtagClick }) {
+export default function PostCard({ post, user, onDmUser, onViewProfile, onHashtagClick, onRequireSignIn, sharedBy }) {
   const [showComments, setShowComments] = useState(false);
   const [authorStreak, setAuthorStreak] = useState(null);
   const [commentText, setCommentText] = useState('');
@@ -35,6 +35,40 @@ export default function PostCard({ post, user, onDmUser, onViewProfile, onHashta
   const [editedContent, setEditedContent] = useState(post?.content || '');
   const queryClient = useQueryClient();
   const videoRef = useRef(null);
+
+    const requireSignIn = () => {
+        if (onRequireSignIn) onRequireSignIn();
+      else base44.auth.redirectToLogin();
+    };
+    const { data: shares = [] } = useQuery({
+        queryKey: ['shares', post.id],
+      queryFn: () => base44.entities.Share.filter({ post_id: post.id }),
+      enabled: !!post?.id,
+    });
+  const shareCount = shares.length;
+  const hasShared = user?.email ? shares.some((s) => s.sharer_email === user.email) : false;
+
+  useEffect(() => {
+      if (!showPostMenu && !showShareMenu) return;
+    const onKeyDown = (e) => {
+        if (e.key === 'Escape') {
+            setShowPostMenu(false);
+          setShowShareMenu(false);
+        }
+    };
+    const onMouseDown = (e) => {
+        if (!e.target.closest('[data-post-menu]') && !e.target.closest('[data-share-menu]')) {
+            setShowPostMenu(false);
+          setShowShareMenu(false);
+        }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+        document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [showPostMenu, showShareMenu]);
 
   const { data: follows = [] } = useQuery({
     queryKey: ['follows', user?.email],
@@ -200,7 +234,35 @@ Provide a brief analysis in JSON format:
     },
   });
 
-  const { data: comments = [] } = useQuery({
+    const repostMutation = useMutation({
+        mutationFn: () => {
+            return base44.entities.Share.create({
+                post_id: post.id,
+              sharer_email: user.email,
+              sharer_name: user.full_name || user.email,
+              sharer_avatar: user.avatar_url || '',
+              created_at: new Date().toISOString(),
+            });
+        },
+      onError: () => { /* silent — action failed silently */ },
+      onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ['shares', post.id] });
+        queryClient.invalidateQueries({ queryKey: ['shares'] });
+        queryClient.invalidateQueries({ queryKey: ['posts'] });
+        setShowShareMenu(false);
+      },
+    });
+
+const handleRepost = () => {
+    if (!user) {
+        requireSignIn();
+      return;
+    }
+  if (hasShared || repostMutation.isPending) return;
+  repostMutation.mutate();
+};
+
+  const { data: comments= [] } = useQuery({
     queryKey: ['comments', post.id],
     queryFn: () => base44.entities.Comment.filter({ post_id: post.id }, 'created_date', 50),
     enabled: showComments,
@@ -332,6 +394,13 @@ Provide a brief analysis in JSON format:
         </div>
       )}
 
+      
+      {sharedBy && (
+        <div className="px-4 sm:px-6 pt-3 sm:pt-4 flex items-center gap-2 text-xs text-zinc-400">
+          <Repeat2 className="w-4 h-4 text-emerald-400" />
+        <span>{sharedBy.name} shared {post.author_name || 'Anonymous'}&apos;s post</span>
+        </div>
+    )}
       <div className="p-4 sm:p-6">
         <div className="flex items-start gap-3 sm:gap-4">
           <button onClick={() => onViewProfile?.({ email: post.author_email, full_name: post.author_name, avatar_url: post.author_avatar })}>
@@ -387,7 +456,7 @@ Provide a brief analysis in JSON format:
                 </Button>
               )}
               {user && post.author_email === user.email && (
-                <div className="relative">
+                <div className="relative" data-post-menu>
                   <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white" onClick={() => setShowPostMenu(!showPostMenu)}>
                     <MoreHorizontal className="w-5 h-5" />
                   </Button>
@@ -420,10 +489,30 @@ Provide a brief analysis in JSON format:
                 </div>
               )}
               {user && post.author_email !== user.email && (
-                <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
-                  <MoreHorizontal className="w-5 h-5" />
-                </Button>
-              )}
+            <div className="relative" data-post-menu>
+              <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white" onClick={() => setShowPostMenu(!showPostMenu)} aria-label="More options" aria-expanded={showPostMenu}>
+                <MoreHorizontal className="w-5 h-5" />
+              </Button>
+              <AnimatePresence>
+                {showPostMenu && (
+                  <motion.div initial={{ opacity: 0, scale: 0.9, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 6 }} className="absolute top-8 right-0 z-50 bg-zinc-800 border border-white/10 rounded-xl shadow-xl overflow-hidden min-w-[180px]">
+                    <button onClick={() => { followPostMutation.mutate(); setShowPostMenu(false); }} className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-white hover:bg-white/10 transition-colors">
+                      <Bookmark className={`w-4 h-4 ${isFollowed ? 'fill-indigo-400 text-indigo-400' : 'text-indigo-400'}`} />
+                      {isFollowed ? 'Unsave post' : 'Save post'}
+                    </button>
+                    <button onClick={() => { handleCopyLink(); setShowPostMenu(false); }} className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-white hover:bg-white/10 transition-colors">
+                      {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-zinc-400" />}
+                      {copied ? 'Link copied!' : 'Copy link'}
+                    </button>
+                    <button onClick={() => { setShowPostMenu(false); setShowShareMenu(true); }} className="w-full flex items-center gap-2.5 px-4 py-3 text-sm text-white hover:bg-white/10 transition-colors">
+                      <Share2 className="w-4 h-4 text-zinc-400" />
+                      Share
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
             </div>
 
             {isEditingPost ? (
@@ -606,14 +695,12 @@ Provide a brief analysis in JSON format:
               </div>
             )}
 
-            {user && (
-              <PostReactions
-                post={post}
-                user={user}
-                onToggle={(emoji, prevEmoji) => toggleReactionMutation.mutate({ emoji, prevEmoji })}
-              />
-            )}
-
+    <PostReactions
+        post={post}
+      user={user}
+      onToggle={(emoji, prevEmoji) => toggleReactionMutation.mutate({ emoji, prevEmoji })}
+      onRequireSignIn={onRequireSignIn}
+    />
             <div className="mb-3">
               <button
                 onClick={handleLuminaCheck}
@@ -664,19 +751,20 @@ Provide a brief analysis in JSON format:
 
             <div className="border-t border-white/10 pt-3 mt-1 flex items-center gap-1 sm:gap-2 flex-wrap">
               <button
-                onClick={() => setShowComments(s => !s)}
+                onClick={() => !user ? requireSignIn() : setShowComments(s => !s)}
                 className={`flex items-center gap-1.5 text-sm transition-colors ${showComments ? 'text-indigo-400' : 'text-zinc-400 hover:text-indigo-400'}`}
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>{comments.length > 0 ? `${comments.length} comment${comments.length !== 1 ? 's' : ''}` : 'Comment'}</span>
               </button>
 
-              <div className="relative">
+              <div className="relative" data-share-menu>
                 <button
                   onClick={() => setShowShareMenu(s => !s)}
                   className="flex items-center gap-2 text-zinc-400 hover:text-emerald-400 transition-colors"
                 >
                   <Share2 className="w-5 h-5" />
+                  <span>{shareCount > 0 ? `${shareCount} share${shareCount !== 1 ? 's' : ''}` : 'Share'}</span>
                 </button>
                 <AnimatePresence>
                   {showShareMenu && (
@@ -689,6 +777,14 @@ Provide a brief analysis in JSON format:
                       <div className="px-3 py-2 border-b border-white/5">
                         <p className="text-[10px] text-zinc-500 uppercase tracking-wider">Share to</p>
                       </div>
+                        <button
+                            onClick={handleRepost}
+                          disabled={hasShared || repostMutation.isPending}
+                          className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+        >
+                          <Repeat2 className="w-4 h-4" />
+                          {repostMutation.isPending ? 'Sharing...' : hasShared ? 'Reposted' : 'Repost in LBC Hub'}
+        </button>
                       <button
                         onClick={handleShareTwitter}
                         className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-white hover:bg-white/10 transition-colors"
@@ -755,6 +851,7 @@ Provide a brief analysis in JSON format:
                     user={user}
                     comments={comments}
                     onComment={(text) => commentMutation.mutate(text)}
+                    onRequireSignIn={onRequireSignIn}
                     onDelete={(id) => deleteCommentMutation.mutate(id)}
                   />
                 </motion.div>
