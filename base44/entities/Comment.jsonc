@@ -26,7 +26,12 @@
     },
     "reply_to_name": {
       "type": "string",
-      "description": "Name of the person being replied to"
+      "description": "Name of the person being replied to"      
+    },
+    "likes": {
+      "type": "number",
+      "description": "Number of likes on this comment (written by PostComments likeMutation)",
+      "default": 0
     }
   },
   "required": [
