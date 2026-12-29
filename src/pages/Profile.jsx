@@ -70,7 +70,17 @@ export default function Profile() {
     queryFn: () => base44.entities.TripItinerary.filter({ user_email: profileUser.email }, '-created_date', 50),
     enabled: !!profileUser,
   });
-
+    const { data: followers = [] } = useQuery({
+        queryKey: ['followers', profileUser?.email],
+    queryFn: () => base44.entities.Follow.filter({ following_email: profileUser.email }),
+      enabled: !!profileUser,
+  });
+const { data: following = [] } = useQuery({
+  queryKey: ['following', profileUser?.email],
+  queryFn: () => base44.entities.Follow.filter({ follower_email: profileUser.email }),
+  enabled: !!profileUser,
+});
+  
   const { data: savedPosts = [] } = useQuery({
     queryKey: ['savedPosts', profileUser?.email],
     queryFn: async () => {
@@ -228,6 +238,14 @@ export default function Profile() {
                   <p className="text-2xl font-bold text-white">{savedPosts.length}</p>
                   <p className="text-xs text-zinc-500">Saved</p>
                 </div>
+                  <div>
+                      <p className="text-2xl font-bold text-white">{followers.length}</p>
+                    <p className="text-xs text-zinc-500">Followers</p>
+                  </div>
+                <div>
+                    <p className="text-2xl font-bold text-white">{following.length}</p>
+                  <p className="text-xs text-zinc-500">Following</p>
+                </div>
               </div>
             </div>
           </div>
@@ -269,7 +287,7 @@ export default function Profile() {
                   </Link>
                 </div>
               ) : (
-                myPosts.map(post => <PostCard key={post.id} post={post} user={user} />)
+                myPosts.map(post => <PostCard key={post.id} post={post} user={user} onRequireSignIn={() => base44.auth.redirectToLogin()} />)
               )}
             </motion.div>
           )}
@@ -315,13 +333,14 @@ export default function Profile() {
           {activeTab === 'saved' && (
             <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
               {savedPosts.length === 0 ? (
+              
                 <div className="glass rounded-2xl p-12 text-center">
                   <Bookmark className="w-16 h-16 mx-auto text-zinc-600 mb-4" />
                   <h3 className="text-xl font-semibold mb-2">No saved posts</h3>
                   <p className="text-zinc-400">Bookmark posts you want to revisit later</p>
                 </div>
               ) : (
-                savedPosts.map(post => <PostCard key={post.id} post={post} user={user} />)
+                savedPosts.map(post => <PostCard key={post.id} post={post} user={user} onRequireSignIn={() => base44.auth.redirectToLogin()} />)
               )}
             </motion.div>
           )}
